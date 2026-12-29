@@ -1,32 +1,53 @@
 
+import java.util.Arrays;
+import java.util.List;
+
 public class Main {
 
     public static void main(String[] args) {
 
         WordleEngine engine = new WordleEngine();
+        ConstraintSolver solver = new ConstraintSolver(engine);
 
-        test(engine, "CRANE", "CRANE");
-        test(engine, "ALLEY", "APPLE");
-        test(engine, "LLAMA", "APPLE");
+        // Controlled test dictionary
+        List<String> candidates = Arrays.asList(
+            "APPLE",
+            "AMPLE",
+            "ANGLE",
+            "ALIEN",
+            "CRANE"
+        );
 
-    }
+        // Two previous guesses
+        List<String> guesses = Arrays.asList(
+            "ALLEY",
+            "PLUMB"
+        );
 
-    private static void test(
-        WordleEngine engine,
-        String guess,
-        String answer
-    ) {
+        // Feedback received when the answer is APPLE
+        List<WordleEngine.Feedback[]> history = Arrays.asList(
 
-        WordleEngine.Feedback[] result =
-            engine.evaluate(guess, answer);
+            engine.evaluate("ALLEY", "APPLE"),
 
-        System.out.println("\nGuess: " + guess);
-        System.out.print("Result: ");
+            engine.evaluate("PLUMB", "APPLE")
 
-        for (WordleEngine.Feedback feedback : result) {
-            System.out.print(feedback + " ");
-        }
+        );
 
-        System.out.println();
+        List<String> remaining =
+            solver.filterCandidates(candidates, guesses, history);
+
+        System.out.println("CONJECTUREBOT - SOLVER TEST");
+        System.out.println("---------------------------");
+
+        System.out.println("Initial candidates: " + candidates.size());
+
+        System.out.println("Remaining candidates: " + remaining.size());
+
+        System.out.println("Possible answers: " + remaining);
+
+        System.out.println(
+            "Test passed: " +
+            (remaining.size() == 1 && remaining.contains("APPLE"))
+        );
     }
 }

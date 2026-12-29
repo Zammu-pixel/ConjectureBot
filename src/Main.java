@@ -3,21 +3,30 @@ public class Main {
 
     public static void main(String[] args) {
 
-        try {
-            WordDatabase database = WordDatabase.load("words.txt");
+        WordleEngine engine = new WordleEngine();
 
-            System.out.println("CONJECTUREBOT - DATABASE TEST");
-            System.out.println("------------------------------");
+        test(engine, "CRANE", "CRANE");
+        test(engine, "ALLEY", "APPLE");
+        test(engine, "LLAMA", "APPLE");
 
-            System.out.println("Words loaded: " + database.getWordCount());
+    }
 
-            System.out.println("Contains CRANE: " + database.contains("CRANE"));
+    private static void test(
+        WordleEngine engine,
+        String guess,
+        String answer
+    ) {
 
-            System.out.println("Contains XYZAB: " + database.contains("XYZAB"));
+        WordleEngine.Feedback[] result =
+            engine.evaluate(guess, answer);
 
-        } catch (Exception e) {
-            System.out.println("Database loading failed!");
-            e.printStackTrace();
+        System.out.println("\nGuess: " + guess);
+        System.out.print("Result: ");
+
+        for (WordleEngine.Feedback feedback : result) {
+            System.out.print(feedback + " ");
         }
+
+        System.out.println();
     }
 }

@@ -86,39 +86,48 @@ public class GuessOptimizer {
         return bestGuess;
     }
 
-    private double calculateFrequencyScore(
-        String guess,
-        List<String> possibleAnswers
-    ) {
+    
+private double calculateFrequencyScore(
+    String guess,
+    List<String> possibleAnswers
+) {
 
-        int[] frequencies = new int[26];
+    int[] frequencies = new int[26];
 
-        for (String word : possibleAnswers) {
+    // Count each letter once per possible answer.
+    for (String word : possibleAnswers) {
 
-            boolean[] counted = new boolean[26];
-
-            for (int i = 0; i < 5; i++) {
-
-                int index = word.charAt(i) - 'A';
-
-                if (!counted[index]) {
-                    frequencies[index]++;
-                    counted[index] = true;
-                }
-            }
-        }
-
-        double score = 0;
+        boolean[] counted = new boolean[26];
 
         for (int i = 0; i < 5; i++) {
 
-            int index = guess.charAt(i) - 'A';
+            int index = word.charAt(i) - 'A';
 
-            score += frequencies[index];
+            if (!counted[index]) {
+                frequencies[index]++;
+                counted[index] = true;
+            }
         }
-
-        return score;
     }
+
+    // Count each letter once in the proposed guess too.
+    boolean[] countedGuess = new boolean[26];
+
+    double score = 0;
+
+    for (int i = 0; i < 5; i++) {
+
+        int index = guess.charAt(i) - 'A';
+
+        if (!countedGuess[index]) {
+            score += frequencies[index];
+            countedGuess[index] = true;
+        }
+    }
+
+    return score;
+}
+
 
     private double calculateEntropy(
         String guess,

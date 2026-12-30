@@ -7,10 +7,9 @@ public class Main {
     public static void main(String[] args) {
 
         WordleEngine engine = new WordleEngine();
-        ConstraintSolver solver = new ConstraintSolver(engine);
+        GuessOptimizer optimizer = new GuessOptimizer(engine);
 
-        // Controlled test dictionary
-        List<String> candidates = Arrays.asList(
+        List<String> possibleAnswers = Arrays.asList(
             "APPLE",
             "AMPLE",
             "ANGLE",
@@ -18,36 +17,42 @@ public class Main {
             "CRANE"
         );
 
-        // Two previous guesses
-        List<String> guesses = Arrays.asList(
-            "ALLEY",
-            "PLUMB"
+        List<String> allowedGuesses = Arrays.asList(
+            "APPLE",
+            "AMPLE",
+            "ANGLE",
+            "ALIEN",
+            "CRANE",
+            "SLATE",
+            "TRACE",
+            "ADIEU"
         );
 
-        // Feedback received when the answer is APPLE
-        List<WordleEngine.Feedback[]> history = Arrays.asList(
+        System.out.println("CONJECTUREBOT - OPTIMIZER TEST");
+        System.out.println("--------------------------------");
 
-            engine.evaluate("ALLEY", "APPLE"),
+        for (GuessOptimizer.Strategy strategy :
+                GuessOptimizer.Strategy.values()) {
 
-            engine.evaluate("PLUMB", "APPLE")
+            String guess = optimizer.chooseGuess(
+                possibleAnswers,
+                allowedGuesses,
+                strategy
+            );
 
-        );
+            boolean valid = allowedGuesses.contains(guess);
 
-        List<String> remaining =
-            solver.filterCandidates(candidates, guesses, history);
+            System.out.println("\nStrategy: " + strategy);
+            System.out.println("Recommended guess: " + guess);
+            System.out.println("Valid guess: " + valid);
 
-        System.out.println("CONJECTUREBOT - SOLVER TEST");
-        System.out.println("---------------------------");
+            if (!valid) {
+                throw new AssertionError(
+                    "Optimizer returned an invalid guess."
+                );
+            }
+        }
 
-        System.out.println("Initial candidates: " + candidates.size());
-
-        System.out.println("Remaining candidates: " + remaining.size());
-
-        System.out.println("Possible answers: " + remaining);
-
-        System.out.println(
-            "Test passed: " +
-            (remaining.size() == 1 && remaining.contains("APPLE"))
-        );
+        System.out.println("\nBoth strategies passed!");
     }
 }

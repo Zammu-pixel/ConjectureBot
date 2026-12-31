@@ -1,6 +1,8 @@
-
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
@@ -16,7 +18,8 @@ public class Main {
 
     public static void main(String[] args) {
 
-        if (args.length > 0 && args[0].equalsIgnoreCase("--no-color")) {
+        if (args.length > 0 &&
+            args[0].equalsIgnoreCase("--no-color")) {
             colorEnabled = false;
         }
 
@@ -30,8 +33,7 @@ public class Main {
         try {
             startSession();
         } catch (IOException e) {
-            System.out.println("ERROR: Could not load words.txt");
-            System.out.println(e.getMessage());
+            System.out.println("ERROR: " + e.getMessage());
         }
     }
 
@@ -39,8 +41,19 @@ public class Main {
 
         WordDatabase database = WordDatabase.load("words.txt");
 
-        List<String> allWords = database.getWords();
-        List<String> candidates = new ArrayList<>(allWords);
+UncheckedDictionary uncheckedDatabase =
+    new UncheckedDictionary("unchecked-dictionary.txt");
+
+Set<String> verifiedWords =
+    new LinkedHashSet<>(database.getWords());
+
+Set<String> combinedWords = new LinkedHashSet<>();
+
+combinedWords.addAll(database.getWords());
+combinedWords.addAll(uncheckedDatabase.getWords());
+
+List<String> allWords = new ArrayList<>(combinedWords);
+List<String> candidates = new ArrayList<>(allWords);
 
         WordleEngine engine = new WordleEngine();
         ConstraintSolver solver = new ConstraintSolver(engine);
@@ -52,8 +65,14 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
 
-        System.out.println("Dictionary loaded: " + database.getWordCount()
-            + " words.");
+        System.out.println("Verified words: "
+    + database.getWordCount());
+
+System.out.println("Unverified words: "
+    + uncheckedDatabase.getWordCount());
+
+System.out.println("Total available words: "
+    + allWords.size());
 
         System.out.println();
         System.out.println("Choose your strategy:");
@@ -139,12 +158,32 @@ public class Main {
             System.out.println();
 
             if (input.equals("GGGGG")) {
-                System.out.println();
-                System.out.println("WORD SOLVED!");
-                System.out.println("ConjectureBot succeeded in "
-                    + turn + " guesses.");
-                break;
-            }
+
+    System.out.println();
+
+    if (verifiedWords.contains(guess)) {
+
+        System.out.println("WORD SOLVED!");
+        System.out.println("ANSWER STATUS: VERIFIED");
+
+    } else {
+
+        System.out.println("CONJECTUREBOT WON!");
+        System.out.println("ANSWER STATUS: UNVERIFIED");
+        System.out.println(
+            "This answer came from the Unchecked Dictionary."
+        );
+        System.out.println(
+            "Its validity has not yet been confirmed."
+        );
+    }
+
+    System.out.println("Answer: " + guess);
+    System.out.println("ConjectureBot succeeded in "
+        + turn + " guesses.");
+
+    break;
+}
 
             guessHistory.add(guess);
             feedbackHistory.add(feedback);
@@ -160,13 +199,20 @@ public class Main {
                 + candidates.size());
 
             if (candidates.isEmpty()) {
+
                 System.out.println();
                 System.out.println(
                     "No possible answers remain."
                 );
-                System.out.println(
-                    "Check whether the feedback was entered correctly."
+
+                handleDictionaryFailure(
+                    database,
+                    engine,
+                    guessHistory,
+                    feedbackHistory,
+                    scanner
                 );
+
                 break;
             }
 
@@ -176,6 +222,127 @@ public class Main {
 
             System.out.println();
             turn++;
+        }
+    }
+
+    private static void handleDictionaryFailure(
+        WordDatabase database,
+        WordleEngine engine,
+        List<String> guesses,
+        List<WordleEngine.Feedback[]> feedbacks,
+        Scanner scanner
+    ) throws IOException {
+
+        System.out.println();
+        System.out.println("==================================");
+        System.out.println("       DICTIONARY CHECK");
+        System.out.println("==================================");
+
+        while (true) {
+
+            System.out.print(
+                "Was all the feedback entered correctly? (Y/N): "
+            );
+
+            String confirmation = scanner.nextLine()
+                .trim()
+                .toUpperCase(Locale.ROOT);
+
+            if (confirmation.equals("N")) {
+                System.out.println(
+                    "No word recorded. Please check your feedback."
+                );
+                return;
+            }
+
+            if (confirmation.equals("Y")) {
+                break;
+            }
+
+            System.out.println("Please enter Y or N.");
+        }
+
+        System.out.print(
+            "Enter the actual five-letter target word: "
+        );
+
+        String answer = scanner.nextLine()
+            .trim()
+            .toUpperCase(Locale.ROOT);
+
+        if (!answer.matches("[A-Z]{5}")) {
+            System.out.println(
+                "Invalid word. Expected exactly five letters (A-Z)."
+            );
+            return;
+        }
+
+        // Verify every recorded feedback against the actual answer.
+        for (int i = 0; i < guesses.size(); i++) {
+
+            WordleEngine.Feedback[] expected =
+                engine.evaluate(guesses.get(i), answer);
+
+            WordleEngine.Feedback[] entered = feedbacks.get(i);
+
+            if (!Arrays.equals(expected, entered)) {
+
+                System.out.println();
+                System.out.println(
+                    "VERIFICATION FAILED!"
+                );
+
+                System.out.println(
+                    "The submitted answer does not match the feedback."
+                );
+
+                System.out.println(
+                    "No word has been recorded."
+                );
+
+                return;
+            }
+        }
+
+        System.out.println();
+        System.out.println("Feedback verification successful!");
+
+        if (database.contains(answer)) {
+
+            System.out.println(
+                answer + " already exists in words.txt."
+            );
+
+            System.out.println(
+                "No dictionary submission was created."
+            );
+
+            return;
+        }
+
+        UncheckedDictionary unchecked =
+            new UncheckedDictionary("unchecked-dictionary.txt");
+
+        if (unchecked.addWord(answer)) {
+
+            System.out.println();
+            System.out.println("NEW WORD DISCOVERED: " + answer);
+
+            System.out.println(
+                "Saved to unchecked-dictionary.txt"
+            );
+
+            System.out.println(
+                "Total unchecked words: "
+                    + unchecked.getWordCount()
+            );
+
+        } else {
+
+            System.out.println();
+            System.out.println(
+                answer + " is already in the Unchecked Dictionary."
+            );
         }
     }
 

@@ -14,6 +14,7 @@ export default defineConfig({
 		},
 		env: {
 			API_SECRET: bindings.secret(),
+			GITHUB_TOKEN: bindings.secret(),
 		},
 	},
 });
